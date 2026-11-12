@@ -1,56 +1,65 @@
 # OpenSpec × Superpowers workspace template
 
-這個 template 是 spec repo 的起點。它用 OpenSpec 管理規格，用 Superpowers 管理實作。子專案是獨立的 repo，由 `bootstrap.sh` clone 到這個目錄內。
+This template is the start of a spec repo. OpenSpec controls the specifications. Superpowers controls the implementation. The sub-projects are independent repos. `bootstrap.sh` clones them into this directory.
 
-已測試的版本：OpenSpec 2.0.0、Superpowers 7.0.0。
+Tested versions: OpenSpec 2.0.0, Superpowers 7.0.0.
 
-## 內容
+## Contents
 
-| 路徑 | 用途 |
+| Path | Function |
 |---|---|
-| `CLAUDE.md` | 每個 session 都載入的規則：行為的定義、分流、把關、Superpowers 的覆寫 |
-| `.claude/rules/change-flow.md` | 處理 change 時的程序。讀寫 `openspec/changes/` 時載入 |
-| `.claude/settings.json`、`.claude/hooks/` | 兩個 Claude Code hook |
-| `tools/check_overlap.py` | 檢查重疊的 change、重複的 scenario ID、過期的 delta |
-| `tools/check_scenarios.py` | 檢查 change 的每條 scenario 都有測試 |
-| `.github/workflows/spec-checks.yml` | 在 PR 上執行 `openspec validate` 和 `check_overlap.py` |
-| `.github/pull_request_template.md` | spec repo 的 PR template |
-| `templates/subproject/` | 子專案的 `CLAUDE.md` 和 PR template |
-| `bootstrap.sh`、`repos.yaml` | clone 子專案，建立第二個 workspace |
+| `CLAUDE.md` | The rules that each session loads: the definition of behavior, triage, approval gates, and the overrides for Superpowers |
+| `.claude/rules/change-flow.md` | The procedure for a change. Claude Code loads it when it reads or writes a file in `openspec/changes/` |
+| `.claude/settings.json`, `.claude/hooks/` | Two Claude Code hooks |
+| `tools/check_overlap.py` | Finds overlapping changes, duplicate scenario IDs and stale deltas |
+| `tools/check_scenarios.py` | Makes sure that each scenario of a change has a test |
+| `.github/workflows/spec-checks.yml` | Runs `openspec validate` and `check_overlap.py` on each PR |
+| `.github/pull_request_template.md` | The PR template of the spec repo |
+| `templates/subproject/` | The `CLAUDE.md` and the PR template for a sub-project |
+| `bootstrap.sh`, `repos.yaml` | Clone the sub-projects and create a second workspace |
 
-## 設定步驟
+## Setup
 
-1. 在 GitHub 上按「Use this template」建立新的 repo 並 clone。也可以複製這個目錄，執行 `git init -b main`，建立第一個 commit 再 push。
-2. 在 GitHub 設定 `main` 的 branch protection：必須經過 PR，必須通過 `spec-checks`。
-3. 編輯 `repos.yaml`，填入子專案的 URL。執行 `./bootstrap.sh`。
-4. 執行 `npx @fission-ai/openspec@2.0.0 init --tools claude`，安裝 OpenSpec 的 skill。
-5. 在 Claude Code 安裝 Superpowers plugin。
-6. 編輯 `CLAUDE.md` 的「子專案地圖」。
-7. 把 `templates/subproject/CLAUDE.md` 複製到每個子專案的根目錄並填寫。把 `templates/subproject/pull_request_template.md` 複製到每個子專案的 `.github/`。
-8. 從這個目錄啟動 Claude Code。
+1. On GitHub, select "Use this template" to create a new repo. Then clone it. As an alternative, copy this directory, run `git init -b main`, make the first commit and push.
+2. On GitHub, set branch protection for `main`: a PR is mandatory, and `spec-checks` must pass.
+3. Edit `repos.yaml` and add the URLs of the sub-projects. Run `./bootstrap.sh`.
+4. Run `npx @fission-ai/openspec@2.0.0 init --tools claude` to install the OpenSpec skills.
+5. Install the Superpowers plugin in Claude Code.
+6. Edit the section "Sub-project map" in `CLAUDE.md`. Use the directory names of `repos.yaml` in `CLAUDE.md` and in `.gitignore`.
+7. Copy `templates/subproject/CLAUDE.md` to the root of each sub-project and complete it. Copy `templates/subproject/pull_request_template.md` to `.github/` of each sub-project.
+8. Start Claude Code from this directory.
 
-## 兩個 hook
+## The flow
 
-| hook | 作用 |
+1. The agent makes a proposal: `proposal.md`, the delta, `tasks.md` and the changes to `contracts/`. It opens a PR from the branch `<change>-proposal`.
+2. **Gate 1:** you merge the proposal PR. The agent does not start the implementation before this.
+3. The agent creates the contracts tag, does the tasks with test-driven development, and opens one PR in each sub-project.
+4. **Gate 2:** you merge the sub-project PRs in the given sequence.
+5. The agent does the archive and opens the last PR of the spec repo (`<change>`). You merge it.
+
+## The two hooks
+
+| Hook | Function |
 |---|---|
-| `guard_delta.py` | delta 已經在 `main` 上時，只有名稱以 `-proposal` 結尾的 branch 可以修改它 |
-| `guard_main_commit.py` | 禁止在 spec repo 的 `main` 上 commit 或 merge。子專案不受影響 |
+| `guard_delta.py` | When a delta is on `main`, only a branch with a name that ends in `-proposal` can edit it |
+| `guard_main_commit.py` | Denies commit and merge on `main` of the spec repo. Sub-projects are not affected |
 
-base branch 不是 `main` 時，設定環境變數 `SPEC_BASE_BRANCH`。
+If the base branch is not `main`, set the environment variable `SPEC_BASE_BRANCH`.
 
-hook 只對 Claude Code 的 Edit、Write 和 Bash 工具有效。agent 用 shell 指令直接改寫檔案時，`guard_delta.py` 不會攔截。CI 和 branch protection 是最後的把關。
+The hooks apply only to the Edit, Write and Bash tools of Claude Code. If the agent changes a file with a shell command, `guard_delta.py` does not stop it. CI and branch protection are the last line of defense.
 
-## 平行處理第二個 change
+## A second change in parallel
 
-每個子專案只有一份 checkout，所以一個 workspace 同時只處理一個 change。
+Each sub-project has only one checkout. Thus one workspace has only one change in work at a time.
 
 ```
 ./bootstrap.sh --new ../workspace-2 <change>
 ```
 
-## 限制
+## Limits
 
-- `check_scenarios.py` 需要 spec repo 和所有子專案在同一個 workspace，所以沒有放進 CI。agent 依 `change-flow.md` 在本機執行。
-- `check_overlap.py` 的過期檢查以 delta 的最後一次 commit 為基準。living spec 改變後，為了其他原因 commit 同一份 delta，會清除過期的狀態。
-- CI 把重疊和過期的 delta 顯示成 PR 上的警告，不會讓檢查失敗。archive 的 PR 會讓重疊的 delta 過期，所以過期不能是錯誤。過期的 delta 要另開 `-proposal` PR 更新。
-- private repo 在 GitHub 免費方案不能設定 branch protection。這時只有 hook 防止直接 commit 到 `main`。
+- `check_scenarios.py` needs the spec repo and all sub-projects in the same workspace. Thus it is not in CI. The agent runs it locally, as `change-flow.md` specifies.
+- The stale check of `check_overlap.py` uses the last commit of the delta as its reference. If you commit the same delta for a different reason after the living spec changed, the stale status goes away.
+- CI shows overlaps and stale deltas as warnings on the PR. They are not failures. The archive PR makes an overlapping delta stale, thus a stale delta cannot be an error. A separate `-proposal` PR updates a stale delta.
+- On the free GitHub plan, a private repo cannot have branch protection. Then only the hook prevents a direct commit to `main`.
+- After `/compact`, Claude Code removes `change-flow.md` from the context. It loads the file again when the agent reads a file in `openspec/changes/`. `CLAUDE.md` tells the agent to read it again.

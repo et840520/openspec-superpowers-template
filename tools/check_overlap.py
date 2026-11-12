@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""檢查進行中的 change。在 spec repo 根目錄執行：tools/check_overlap.py [--warn overlap stale]
-重疊：兩個 change 修改同一條 requirement。
-ID 重複：新增的 scenario ID 已經被使用。
-過期：delta commit 之後，living spec 的同一條 requirement 已經改變。
---warn 後面列出的類別（overlap、duplicate、stale）只顯示，不算失敗。CI 用 --warn overlap stale。"""
+"""Check the active changes. Run in the root of the spec repo: tools/check_overlap.py [--warn overlap stale]
+overlap: two changes modify the same requirement.
+duplicate ID: an added scenario ID is already in use.
+stale: the same requirement in the living spec changed after the last commit of the delta.
+The categories after --warn (overlap, duplicate, stale) are shown but are not failures. CI uses --warn overlap stale."""
 import argparse
 import re
 import subprocess
@@ -26,7 +26,7 @@ def git(*cmd):
 
 
 def block(spec_text, req):
-    """回傳 living spec 內一條 requirement 的內文。"""
+    """Return the text of one requirement in the living spec."""
     out, inside = [], False
     for line in spec_text.splitlines():
         if line.startswith("### "):
@@ -39,8 +39,8 @@ def block(spec_text, req):
     return "\n".join(out)
 
 
-touched = defaultdict(set)  # (capability, requirement) -> change 名稱
-ids = defaultdict(set)      # scenario ID -> 來源
+touched = defaultdict(set)  # (capability, requirement) -> change names
+ids = defaultdict(set)      # scenario ID -> sources
 errors = []
 
 for spec in ROOT.glob("specs/*/spec.md"):
@@ -65,17 +65,17 @@ for delta in sorted(ROOT.glob("changes/*/specs/*/spec.md")):
             touched[(cap, req)].add(change)
             is_target = op != "ADDED" and "TO:" not in line
             if base and is_target and block(old, req) != block(new, req):
-                errors.append(("stale", f"過期 {change}: {cap} / {req} 在 delta commit 之後已改變"))
+                errors.append(("stale", f"stale {change}: {cap} / {req} changed after the last commit of the delta"))
 
 for (cap, req), changes in sorted(touched.items()):
     if len(changes) > 1:
-        errors.append(("overlap", f"重疊 {cap} / {req}: {', '.join(sorted(changes))}"))
+        errors.append(("overlap", f"overlap {cap} / {req}: {', '.join(sorted(changes))}"))
 for sid, sources in sorted(ids.items()):
     if len(sources) > 1:
-        errors.append(("duplicate", f"ID 重複 {sid}: {', '.join(sorted(sources))}"))
+        errors.append(("duplicate", f"duplicate ID {sid}: {', '.join(sorted(sources))}"))
 
 for kind, msg in errors:
-    print(("警告 " if kind in args.warn else "錯誤 ") + msg)
+    print(("WARNING " if kind in args.warn else "ERROR ") + msg)
 if not errors:
-    print("OK 沒有重疊、重複或過期")
+    print("OK no overlap, no duplicate ID, no stale delta")
 sys.exit(1 if any(kind not in args.warn for kind, _ in errors) else 0)

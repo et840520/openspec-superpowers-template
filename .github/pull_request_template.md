@@ -1,23 +1,23 @@
 ## Change
 
-- change 名稱：
-- PR 類型：<!-- proposal / 最後一個 PR（e2e、tasks、archive）/ 修改 delta / 只修正 contracts / 其他 -->
-- proposal 連結（commit permalink）：<!-- proposal PR 本身不需要填 -->
-- contracts_tag：
+- Change name:
+- PR type: <!-- proposal / last PR (e2e, tasks, archive) / delta update / contracts correction only / other -->
+- Proposal link (commit permalink): <!-- not necessary for the proposal PR -->
+- contracts_tag:
 
-## 分流
+## Triage
 
-- 類別：<!-- 行為變更 / 修 bug 且 spec 已寫明 / 純重構 / 套件升級、效能、安全性、設定值 / 只修正 contracts / 文件 -->
-- 理由：
-- 外部可觀察的差異：<!-- 沒有就寫「無」 -->
+- Category: <!-- behavior change / bug fix that the spec describes / refactoring / dependency upgrade, performance, security, configuration / contracts correction only / documents -->
+- Reason:
+- Differences that can be observed from outside: <!-- write "none" if there are none -->
 
-## 合併順序
+## Merge sequence
 
-<!-- 例如：contracts tag → backend → frontend → infra → 本 PR -->
+<!-- for example: contracts tag → backend → frontend → infra → this PR -->
 
-## 檢查
+## Checks
 
-- [ ] `python3 tools/check_overlap.py` 的結果已貼在下方，重疊已說明
-- [ ] `openspec validate --all --strict` 通過
-- [ ] （最後一個 PR）`tools/check_scenarios.py <change>` 通過
-- [ ] （最後一個 PR）子專案的 PR 已全部合併，`tasks.md` 全部勾選，已執行 archive
+- [ ] The result of `python3 tools/check_overlap.py` is below, with an explanation of each overlap
+- [ ] `openspec validate --all --strict` passes
+- [ ] (last PR) `tools/check_scenarios.py <change>` passes
+- [ ] (last PR) All sub-project PRs are merged, all items in `tasks.md` are checked, and the archive is done

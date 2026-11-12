@@ -2,35 +2,35 @@
 paths:
   - "openspec/changes/**"
 ---
-# 提案
-- propose 時執行 tools/check_overlap.py，並逐條比對 living spec 同一 capability 的 requirement。
-  有重疊或矛盾就先告訴我。
-- delta 的 MODIFIED 要寫完整的 requirement，包含全部現有 scenario。
-- 每條 scenario 有一個 ID，例如 AUTH-001。
-- tasks.md 每項標註子專案。跨子專案的 scenario 列在 e2e 項目。
-- proposal PR 的 branch 是 <change>-proposal，含 proposal、delta、tasks.md 和 contracts/。
-  proposal 的 contracts_tag 寫明合併後要打的 tag。
-- contracts 的變更必須向後相容：上一個 tag 的 client 測試對新 backend 全部通過，
-  沒有移除欄位，也沒有新增 required 的 request 欄位。
-  做不到時使用 feature flag，開與關各有一條 scenario。
+# Proposal
+- When you propose, run tools/check_overlap.py. Compare the delta with each requirement of the same capability in the living spec.
+  If there is an overlap or a contradiction, tell the user first.
+- A MODIFIED requirement in the delta must contain the full requirement, with all the current scenarios.
+- Each scenario has an ID, for example AUTH-001.
+- Each item in tasks.md names its sub-project. Put a scenario that uses more than one sub-project in an e2e item.
+- The branch of the proposal PR is <change>-proposal. The PR contains the proposal, the delta, tasks.md and the changes to contracts/.
+  The proposal has a line contracts_tag that gives the tag to create after the merge.
+- A change to contracts/ must be backward compatible: all client tests of the previous tag pass with the new backend,
+  no field is removed, and no required request field is added.
+  If this is not possible, use a feature flag, with one scenario for the flag on and one for the flag off.
 
-# 實作
-- proposal PR 合併後，先打 contracts 的 tag。
-- 預設順序：contracts → backend → frontend → infra。合併順序與它相同。
-- 調整 tasks.md 的順序要寫明原因。新增 task 視為擴大範圍，先問我。
-- 每項 task 先寫會失敗的測試。測試名稱帶 scenario ID，連字號改成底線：AUTH_001。
-  描述行為不變的 scenario 可以直接通過，在 tasks.md 標註 regression guard。
-- 大變更的 plan 存到 openspec/changes/<change>/plan.md，技術決策寫在 design.md。
-  plan 只能從 tasks.md 與 delta 推導，不得擴大範圍。每完成一項就勾選 tasks.md。
-- 修改 delta 要另開 PR，branch 名稱以 -proposal 結尾。先重新執行提案的檢查，我合併後才繼續。
+# Implementation
+- After the proposal PR is merged, create the contracts tag first.
+- Default sequence: contracts → backend → frontend → infra. The merge sequence is the same.
+- If you change the sequence of tasks.md, write the reason. A new task increases the scope: ask the user first.
+- For each task, write a failing test first. The test name contains the scenario ID with an underscore: AUTH_001.
+  A scenario that describes behavior that does not change can pass immediately. Mark it "regression guard" in tasks.md.
+- For a large change, save the plan in openspec/changes/<change>/plan.md and write the technical decisions in design.md.
+  Make the plan only from tasks.md and the delta. Do not increase the scope. Check each item in tasks.md when it is completed.
+- A change to the delta needs a separate PR from a branch with a name that ends in -proposal. Do the proposal checks again. Continue only after the user merges it.
 
-# 驗證與 PR
-- 完成前跑完整測試與 e2e 測試，並執行 tools/check_scenarios.py <change>。
-- 每個 repo 各自 commit、各自開 PR。branch 與 PR 標題使用 change 名稱。
-- PR 描述用 commit permalink 連回 proposal，並寫明分流類別、理由和合併順序。
+# Verification and PRs
+- Before completion, run the full tests and the e2e tests. Then run tools/check_scenarios.py <change>.
+- Commit and open a PR in each repo independently. The branch name and the PR title are the change name.
+- The PR description links to the proposal with a commit permalink. It gives the triage category, the reason and the merge sequence.
 
-# 歸檔
-- 子專案的 PR 全部合併後才 archive。先確認 tasks.md 全部勾選，再呼叫 openspec-archive-change。
-- archive 用 `openspec archive <change> -y` 執行。不得手動修改 living spec 或搬移目錄。
-- archive 的結果與 e2e、tasks.md 的勾選放進 spec repo 的 <change> PR，最後合併。
-- 最後一個 PR 合併後執行 tools/check_overlap.py。過期的 delta 要另開 PR 更新，由我合併。
+# Archive
+- Archive only after all sub-project PRs are merged. Make sure that all items in tasks.md are checked. Then call openspec-archive-change.
+- Do the archive with `openspec archive <change> -y`. Do not edit the living spec or move the directory manually.
+- Put the archive result, the e2e tests and the checked tasks.md in the <change> PR of the spec repo. This PR merges last.
+- After the last PR is merged, run tools/check_overlap.py. A stale delta needs a separate PR to update it. The user merges that PR.

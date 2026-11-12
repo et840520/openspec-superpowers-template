@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# 依 repos.yaml clone 子專案。
-#   ./bootstrap.sh                      在目前的 workspace clone 缺少的子專案
-#   ./bootstrap.sh <branch>             同上，並在每個子專案建立或切換到 <branch>
-#   ./bootstrap.sh --new <dir> [branch] 建立第二個 workspace：clone spec repo 到 <dir>，再 clone 子專案
+# Clone the sub-projects in repos.yaml.
+#   ./bootstrap.sh                      clone the missing sub-projects into this workspace
+#   ./bootstrap.sh <branch>             the same, then create or switch to <branch> in each sub-project
+#   ./bootstrap.sh --new <dir> [branch] create a second workspace: clone the spec repo to <dir>, then clone the sub-projects
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 
 if [ "${1:-}" = "--new" ]; then
-  target="${2:?用法：bootstrap.sh --new <dir> [branch]}"
-  [ -e "$target" ] && { echo "已經存在：$target" >&2; exit 1; }
+  target="${2:?usage: bootstrap.sh --new <dir> [branch]}"
+  [ -e "$target" ] && { echo "already exists: $target" >&2; exit 1; }
   url="$(git -C "$here" remote get-url origin 2>/dev/null || echo "$here")"
   git clone -q "$url" "$target"
   exec "$target/bootstrap.sh" "${3:-}"
@@ -21,7 +21,7 @@ while IFS= read -r line; do
   dir="${line%%:*}"; url="${line#*: }"
   dir="$(echo "$dir" | tr -d '[:space:]')"; url="$(echo "$url" | tr -d '[:space:]')"
   if [ -d "$dir/.git" ]; then
-    echo "已存在 $dir"
+    echo "exists $dir"
   else
     git clone -q "$url" "$dir" && echo "clone $dir"
   fi

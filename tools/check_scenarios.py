@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""確認 change 的每條 scenario 都有測試。新增或修改的 scenario 必須在這次的 diff 內有測試。
-在 workspace 根目錄執行，各 repo 先 checkout 到 change 的 branch，合併前執行：
+"""Make sure that each scenario of a change has a test. An added or modified scenario must have a test in the diff of this change.
+Run in the workspace root before the merge, with each repo on the branch of the change:
 tools/check_scenarios.py <change> [--base main] [--repos backend_code ...]
-沒有指定 --repos 時，讀取 repos.yaml 的子專案清單。"""
+Without --repos, the list of sub-projects comes from repos.yaml."""
 import argparse
 import re
 import subprocess
@@ -17,7 +17,7 @@ args = ap.parse_args()
 if args.repos is None:
     listed = Path("repos.yaml")
     if not listed.exists():
-        sys.exit("找不到 repos.yaml。在 workspace 根目錄執行，或用 --repos 指定子專案。")
+        sys.exit("repos.yaml not found. Run in the workspace root, or give the sub-projects with --repos.")
     args.repos = [
         line.split(":", 1)[0].strip()
         for line in listed.read_text(encoding="utf-8").splitlines()
@@ -28,7 +28,7 @@ SCN = re.compile(r"^#### Scenario:\s*([A-Z]+-\d+)")
 
 
 def scenarios(path):
-    """回傳 {ID: 內文}。略過 REMOVED 區段。"""
+    """Return {ID: text}. Ignore the REMOVED section."""
     out, cur, removed = {}, None, False
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.startswith("## "):
@@ -50,7 +50,7 @@ def git(repo, *cmd):
 
 
 def test_files(repo, sub="."):
-    """回傳 (全部測試檔, diff 內的測試檔)。"""
+    """Return (all test files, test files in the diff)."""
     new = git(repo, "ls-files", "-o", "--exclude-standard", "--", sub)
     every = git(repo, "ls-files", "--", sub) | new
     changed = new | git(repo, "diff", "--name-only", "HEAD", "--", sub) \
@@ -70,16 +70,16 @@ def mentions(sid, repo, files):
 
 for repo in args.repos:
     if not Path(repo, ".git").exists():
-        sys.exit(f"找不到子專案 {repo}。先執行 ./bootstrap.sh。")
+        sys.exit(f"Sub-project {repo} not found. Run ./bootstrap.sh first.")
 for repo in [".", *args.repos]:
     ok = subprocess.run(["git", "-C", repo, "rev-parse", "--verify", "-q", args.base], capture_output=True)
     if ok.returncode:
-        sys.exit(f"{repo} 沒有 base branch: {args.base}。用 --base 指定。")
+        sys.exit(f"{repo} has no base branch: {args.base}. Give it with --base.")
 
 sources = [(".", *test_files(".", "e2e"))] + [(r, *test_files(r)) for r in args.repos]
 deltas = sorted(Path("openspec/changes", args.change, "specs").glob("*/spec.md"))
 if not deltas:
-    sys.exit(f"找不到 change 的 delta: {args.change}")
+    sys.exit(f"No delta found for change: {args.change}")
 
 failed = False
 for delta in deltas:
@@ -89,7 +89,7 @@ for delta in deltas:
         is_new = living.get(sid) != body
         ok = any(mentions(sid, repo, changed if is_new else every) for repo, every, changed in sources)
         failed |= not ok
-        kind = "新增或修改" if is_new else "未修改"
-        need = "，diff 內沒有測試" if is_new else "，沒有測試"
+        kind = "added or modified" if is_new else "not modified"
+        need = ", no test in the diff" if is_new else ", no test"
         print(f"{'OK     ' if ok else 'MISSING'} {sid} ({kind}{'' if ok else need})")
 sys.exit(1 if failed else 0)

@@ -1,4 +1,4 @@
-# 子專案是獨立的 repo，由 bootstrap.sh clone
+# The sub-projects are independent repos. bootstrap.sh clones them.
 frontend_code/
 backend_code/
 infra_iac/

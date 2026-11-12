@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""PreToolUse hook（Bash）：禁止在 spec repo 的 base branch 上 commit 或 merge。
-子專案不受影響。base branch 預設是 main，可用環境變數 SPEC_BASE_BRANCH 指定。"""
+"""PreToolUse hook (Bash): deny commit and merge on the base branch of the spec repo.
+Sub-projects are not affected. The base branch is main by default. Set the environment variable SPEC_BASE_BRANCH to change it."""
 import json
 import os
 import re
@@ -14,11 +14,11 @@ cmd = (data.get("tool_input") or {}).get("command") or ""
 
 if not re.search(r"\bgit\b[^|;&]*\b(commit|merge)\b", cmd):
     sys.exit(0)
-# 同一個指令先切換 branch 再 commit：無法預知結果，放行。
+# The same command changes the branch before the commit: the result is not known, thus allow it.
 if re.search(r"\bgit\b[^|;&]*\b(checkout|switch)\b", cmd):
     sys.exit(0)
 
-# 找出 git 指令作用的目錄：git -C <dir>，或開頭的 cd <dir> &&
+# Find the directory that the git command uses: git -C <dir>, or cd <dir> && at the start
 ARG = r"(\"[^\"]+\"|'[^']+'|[^\s;&]+)"
 m = re.search(r"\bgit\s+-C\s+" + ARG, cmd) or re.match(r"\s*cd\s+" + ARG + r"\s*(?:&&|;)", cmd)
 cwd = data.get("cwd") or root
@@ -34,8 +34,8 @@ if not top or os.path.realpath(top) != root:
     sys.exit(0)
 if git("rev-parse", "--abbrev-ref", "HEAD") == base:
     print(
-        f"已拒絕：不得在 spec repo 的 {base} 上 commit 或 merge。\n"
-        "先建立 branch（proposal 用 <change>-proposal，最後一個 PR 用 <change>），再 commit 並開 PR。",
+        f"Denied: do not commit or merge on {base} of the spec repo.\n"
+        "Create a branch first (<change>-proposal for a proposal, <change> for the last PR). Then commit and open a PR.",
         file=sys.stderr,
     )
     sys.exit(2)

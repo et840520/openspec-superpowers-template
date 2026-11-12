@@ -1,15 +1,15 @@
-# <子專案名稱>
+# <sub-project name>
 
-流程與分流規則在 workspace 根目錄的 CLAUDE.md。這份只寫本 repo 的指令與慣例，保持在 30 行以內。
+The flow and the triage rules are in the CLAUDE.md of the workspace root. This file contains only the commands and conventions of this repo. Keep it below 30 lines.
 
-# 指令
-- 安裝：<指令>
-- build：<指令>
-- 全部測試：<指令>
-- 單一測試：<指令>
-- lint：<指令>
+# Commands
+- Install: <command>
+- Build: <command>
+- All tests: <command>
+- One test: <command>
+- Lint: <command>
 
-# 慣例
-- 測試檔的位置與命名：<規則>
-- 測試名稱帶 scenario ID，連字號改成底線，例如 AUTH_001。
-- branch 與 PR 標題使用 change 名稱。
+# Conventions
+- Location and names of test files: <rule>
+- A test name contains the scenario ID with an underscore, for example AUTH_001.
+- The branch name and the PR title are the change name.

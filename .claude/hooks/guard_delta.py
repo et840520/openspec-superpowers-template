@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""PreToolUse hook（Edit、Write）：禁止修改已確認的 delta。
-已確認 = 檔案已經在 base branch 上。只有名稱以 -proposal 結尾的 branch 可以修改。
-base branch 預設是 main，可用環境變數 SPEC_BASE_BRANCH 指定。"""
+"""PreToolUse hook (Edit, Write): deny edits to an approved delta.
+Approved = the file is on the base branch. Only a branch with a name that ends in -proposal can edit it.
+The base branch is main by default. Set the environment variable SPEC_BASE_BRANCH to change it."""
 import json
 import os
 import re
@@ -29,9 +29,9 @@ if branch.endswith("-proposal"):
     sys.exit(0)
 if any(git("cat-file", "-e", f"{ref}:{rel}").returncode == 0 for ref in (base, f"origin/{base}")):
     print(
-        f"已拒絕：{rel} 是已確認的 delta，目前的 branch 是 {branch}。\n"
-        "停止實作，向使用者說明 delta 的問題。使用者同意後，"
-        "在名稱以 -proposal 結尾的 branch 修改並開 PR。",
+        f"Denied: {rel} is an approved delta, and the current branch is {branch}.\n"
+        "Stop the implementation and tell the user about the problem in the delta. After the user agrees, "
+        "edit the delta on a branch with a name that ends in -proposal and open a PR.",
         file=sys.stderr,
     )
     sys.exit(2)

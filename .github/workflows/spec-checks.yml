@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # check_overlap.py 的過期檢查需要完整的 git 歷史
+          fetch-depth: 0 # the stale check of check_overlap.py needs the full git history
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -23,9 +23,9 @@ jobs:
         env:
           OPENSPEC_TELEMETRY: "0"
       - name: Check overlap, duplicate IDs and stale deltas
-        # ID 重複會讓檢查失敗。重疊和過期的 delta 只顯示警告：
-        # archive 的 PR 會讓重疊的 delta 過期，過期的 delta 要另開 -proposal PR 更新。
+        # A duplicate ID is a failure. An overlap and a stale delta are warnings only:
+        # the archive PR makes an overlapping delta stale, and a separate -proposal PR updates a stale delta.
         shell: bash
         run: |
           set -o pipefail
-          python3 tools/check_overlap.py --warn overlap stale | sed 's/^警告 /::warning::/'
+          python3 tools/check_overlap.py --warn overlap stale | sed 's/^WARNING /::warning::/'
