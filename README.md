@@ -17,14 +17,14 @@ Tested versions: OpenSpec 2.0.0, Superpowers 7.0.0.
 | `.github/pull_request_template.md` | The PR template of the spec repo |
 | `templates/subproject/` | The `CLAUDE.md` and the PR template for a sub-project |
 | `bootstrap.sh`, `repos.yaml` | Clone the sub-projects and create a second workspace |
-| `tests/` | Unit tests of `tools/` and `.claude/hooks/`. `tests/behavior/` and `.claude/workflows/behavior-tests.js` test the behavior of the agent |
-| `.github/workflows/tool-tests.yml` | Runs the unit tests when `tools/`, `.claude/hooks/` or `tests/` change |
+| `tests/` | Unit tests of `tools/`, `.claude/hooks/` and `bootstrap.sh`. `tests/behavior/` and `.claude/workflows/behavior-tests.js` test the behavior of the agent |
+| `.github/workflows/tool-tests.yml` | Runs the unit tests when `tools/`, `.claude/hooks/`, `bootstrap.sh` or `tests/` change |
 
 ## Setup
 
 1. On GitHub, select "Use this template" to create a new repo. Then clone it. As an alternative, copy this directory, run `git init -b main`, make the first commit and push.
 2. On GitHub, set branch protection for `main`: a PR is mandatory, and `spec-checks` must pass.
-3. Edit `repos.yaml` and add the URLs of the sub-projects. Run `./bootstrap.sh`.
+3. Edit `repos.yaml` and add the URLs of the sub-projects. Add each sub-project directory to `.gitignore`. Run `./bootstrap.sh`. It stops if a directory is not in `.gitignore`.
 4. Run `npx @fission-ai/openspec@2.0.0 init --tools claude` to install the OpenSpec skills.
 5. Install the Superpowers plugin in Claude Code.
 6. Edit the section "Sub-project map" in `CLAUDE.md`. Use the directory names of `repos.yaml` in `CLAUDE.md` and in `.gitignore`.

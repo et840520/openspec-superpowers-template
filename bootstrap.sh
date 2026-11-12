@@ -16,6 +16,20 @@ fi
 
 branch="${1:-}"
 cd "$here"
+
+# Each sub-project directory must be in .gitignore. If it is not, `git add -A` adds the
+# nested repo to the spec repo.
+missing=""
+while IFS= read -r line; do
+  case "$line" in ''|'#'*) continue ;; esac
+  dir="$(echo "${line%%:*}" | tr -d '[:space:]')"
+  git check-ignore -q "$dir/" || missing="$missing$dir/\n"
+done < repos.yaml
+if [ -n "$missing" ]; then
+  printf 'These sub-project directories are not in .gitignore. Add these lines to .gitignore, then run bootstrap.sh again:\n%b' "$missing" >&2
+  exit 1
+fi
+
 while IFS= read -r line; do
   case "$line" in ''|'#'*) continue ;; esac
   dir="${line%%:*}"; url="${line#*: }"

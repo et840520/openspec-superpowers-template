@@ -1,12 +1,12 @@
 name: tool-tests
 
-# Tests of tools/ and .claude/hooks/. They build temporary git repos and need no network.
+# Tests of tools/, .claude/hooks/ and bootstrap.sh. They build temporary git repos and need no network.
 on:
   pull_request:
-    paths: ["tools/**", ".claude/hooks/**", "tests/**", ".github/workflows/tool-tests.yml"]
+    paths: ["tools/**", ".claude/hooks/**", "bootstrap.sh", "tests/**", ".github/workflows/tool-tests.yml"]
   push:
     branches: [main]
-    paths: ["tools/**", ".claude/hooks/**", "tests/**", ".github/workflows/tool-tests.yml"]
+    paths: ["tools/**", ".claude/hooks/**", "bootstrap.sh", "tests/**", ".github/workflows/tool-tests.yml"]
 
 jobs:
   tests:
