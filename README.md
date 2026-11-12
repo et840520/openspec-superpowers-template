@@ -13,7 +13,7 @@ Tested versions: OpenSpec 2.0.0, Superpowers 7.0.0.
 | `.claude/settings.json`, `.claude/hooks/` | Two Claude Code hooks |
 | `tools/check_overlap.py` | Finds overlapping changes, duplicate scenario IDs and stale deltas |
 | `tools/check_scenarios.py` | Makes sure that each scenario of a change has a test |
-| `.github/workflows/spec-checks.yml` | Runs `openspec validate` and `check_overlap.py` on each PR |
+| `.github/workflows/spec-checks.yml` | Runs `openspec validate` and `check_overlap.py` on each PR and on each push to `main` |
 | `.github/pull_request_template.md` | The PR template of the spec repo |
 | `templates/subproject/` | The `CLAUDE.md` and the PR template for a sub-project |
 | `bootstrap.sh`, `repos.yaml` | Clone the sub-projects and create a second workspace |
