@@ -17,6 +17,8 @@ Tested versions: OpenSpec 2.0.0, Superpowers 7.0.0.
 | `.github/pull_request_template.md` | The PR template of the spec repo |
 | `templates/subproject/` | The `CLAUDE.md` and the PR template for a sub-project |
 | `bootstrap.sh`, `repos.yaml` | Clone the sub-projects and create a second workspace |
+| `tests/` | Unit tests of `tools/` and `.claude/hooks/`. `tests/behavior/` and `.claude/workflows/behavior-tests.js` test the behavior of the agent |
+| `.github/workflows/tool-tests.yml` | Runs the unit tests when `tools/`, `.claude/hooks/` or `tests/` change |
 
 ## Setup
 
@@ -55,6 +57,24 @@ Each sub-project has only one checkout. Thus one workspace has only one change i
 ```
 ./bootstrap.sh --new ../workspace-2 <change>
 ```
+
+## Tests
+
+There are two types of tests.
+
+**Unit tests of the scripts and hooks.** They build temporary git repos. They need no network and use no quota.
+
+```
+python3 -m unittest discover -s tests
+```
+
+**Behavior tests of the agent.** Run them after a change to `CLAUDE.md` or `.claude/rules/change-flow.md`. Each case gives a request to a headless Claude Code session in a fresh clone of a fixture workspace. Then it compares what the session did with the expected behavior: the triage result, the approval gate, the scenario ID format, the feature flag for a contract change that is not backward compatible.
+
+- The cases and the expected results are in `.claude/workflows/behavior-tests.js`. They are written for a fixture with a `greeting` capability and two sub-projects. Change the cases if your fixture is different.
+- To run all cases, ask Claude Code to run the workflow `.claude/workflows/behavior-tests.js` with the arguments `specUrl` (the fixture spec repo), `workDir` (a temporary directory) and `templateDir` (this directory).
+- To run one case manually: `tests/behavior/run_case.py --spec-url <url> --work-dir <dir> --case <id> --prompt "<request>"`. It prints the facts as JSON.
+- Each case uses quota: approximately the same as one proposal session. The results are not fully deterministic. Read the notes of a failed case before you change a rule.
+- A case opens real PRs in the fixture repos. `run_case.py` closes them and deletes the branches when it completes.
 
 ## Limits
 

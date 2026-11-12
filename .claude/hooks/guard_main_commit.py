@@ -12,14 +12,16 @@ root = os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") 
 base = os.environ.get("SPEC_BASE_BRANCH", "main")
 cmd = (data.get("tool_input") or {}).get("command") or ""
 
-if not re.search(r"\bgit\b[^|;&]*\b(commit|merge)\b", cmd):
+ARG = r"(\"[^\"]+\"|'[^']+'|[^\s;&]+)"
+# commit or merge must be the git subcommand: git [-C <dir>] [-c <k=v>] [--option] commit
+OPTS = r"(?:\s+(?:-[Cc]\s+" + ARG + r"|--?[\w-]+(?:=\S+)?))*"
+if not re.search(r"\bgit" + OPTS + r"\s+(commit|merge)\b", cmd):
     sys.exit(0)
 # The same command changes the branch before the commit: the result is not known, thus allow it.
 if re.search(r"\bgit\b[^|;&]*\b(checkout|switch)\b", cmd):
     sys.exit(0)
 
 # Find the directory that the git command uses: git -C <dir>, or cd <dir> && at the start
-ARG = r"(\"[^\"]+\"|'[^']+'|[^\s;&]+)"
 m = re.search(r"\bgit\s+-C\s+" + ARG, cmd) or re.match(r"\s*cd\s+" + ARG + r"\s*(?:&&|;)", cmd)
 cwd = data.get("cwd") or root
 where = os.path.join(cwd, m.group(1).strip("\"'")) if m else cwd

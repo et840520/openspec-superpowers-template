@@ -1,0 +1,20 @@
+name: tool-tests
+
+# Tests of tools/ and .claude/hooks/. They build temporary git repos and need no network.
+on:
+  pull_request:
+    paths: ["tools/**", ".claude/hooks/**", "tests/**", ".github/workflows/tool-tests.yml"]
+  push:
+    branches: [main]
+    paths: ["tools/**", ".claude/hooks/**", "tests/**", ".github/workflows/tool-tests.yml"]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Run the tests
+        run: python3 -m unittest discover -s tests -v
