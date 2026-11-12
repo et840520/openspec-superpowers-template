@@ -11,5 +11,5 @@ The flow and the triage rules are in the CLAUDE.md of the workspace root. This f
 
 # Conventions
 - Location and names of test files: <rule>
-- A test name contains the scenario ID with an underscore, for example AUTH_001.
+- A test name contains the scenario ID with underscores, for example ADD_LOGIN_1.
 - The branch name and the PR title are the change name.

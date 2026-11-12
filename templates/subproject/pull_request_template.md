@@ -17,5 +17,5 @@
 ## Tests
 
 - Scenario IDs that the tests cover:
-- [ ] The test names contain the scenario ID (with an underscore)
+- [ ] The test names contain the scenario ID (with underscores)
 - [ ] The full tests pass

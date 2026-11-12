@@ -6,7 +6,8 @@ paths:
 - When you propose, run tools/check_overlap.py. Compare the delta with each requirement of the same capability in the living spec.
   If there is an overlap or a contradiction, tell the user first.
 - A MODIFIED requirement in the delta must contain the full requirement, with all the current scenarios.
-- Each scenario has an ID, for example AUTH-001.
+- Each scenario has an ID. The ID of a new scenario is the change name in upper case and a sequence number:
+  change add-login gives ADD-LOGIN-1, ADD-LOGIN-2. A scenario that is in the living spec keeps its ID.
 - Each item in tasks.md names its sub-project. Put a scenario that uses more than one sub-project in an e2e item.
 - The branch of the proposal PR is <change>-proposal. The PR contains the proposal, the delta, tasks.md and the changes to contracts/.
   The proposal has a line contracts_tag that gives the tag to create after the merge.
@@ -18,7 +19,7 @@ paths:
 - After the proposal PR is merged, create the contracts tag first.
 - Default sequence: contracts → backend → frontend → infra. The merge sequence is the same.
 - If you change the sequence of tasks.md, write the reason. A new task increases the scope: ask the user first.
-- For each task, write a failing test first. The test name contains the scenario ID with an underscore: AUTH_001.
+- For each task, write a failing test first. The test name contains the scenario ID with underscores: ADD_LOGIN_1.
   A scenario that describes behavior that does not change can pass immediately. Mark it "regression guard" in tasks.md.
 - For a large change, save the plan in openspec/changes/<change>/plan.md and write the technical decisions in design.md.
   Make the plan only from tasks.md and the delta. Do not increase the scope. Check each item in tasks.md when it is completed.

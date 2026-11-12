@@ -2,6 +2,7 @@
 """Check the active changes. Run in the root of the spec repo: tools/check_overlap.py [--warn overlap stale]
 overlap: two changes modify the same requirement.
 duplicate ID: an added scenario ID is already in use.
+bad ID: a new scenario ID does not start with the change name (change add-login: ADD-LOGIN-1). Always an error.
 stale: the same requirement in the living spec changed after the last commit of the delta.
 The categories after --warn (overlap, duplicate, stale) are shown but are not failures. CI uses --warn overlap stale."""
 import argparse
@@ -18,7 +19,7 @@ args = ap.parse_args()
 ROOT = Path("openspec")
 SECTION = re.compile(r"^## (ADDED|MODIFIED|REMOVED|RENAMED) Requirements", re.I)
 REQ = re.compile(r"Requirement:\s*(.+?)`?\s*$")
-SCN = re.compile(r"^#### Scenario:\s*([A-Z]+-\d+)")
+SCN = re.compile(r"^#### Scenario:\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+)(?![\w-])")
 
 
 def git(*cmd):
@@ -39,6 +40,7 @@ def block(spec_text, req):
     return "\n".join(out)
 
 
+living_ids = set()
 touched = defaultdict(set)  # (capability, requirement) -> change names
 ids = defaultdict(set)      # scenario ID -> sources
 errors = []
@@ -47,6 +49,7 @@ for spec in ROOT.glob("specs/*/spec.md"):
     for line in spec.read_text(encoding="utf-8").splitlines():
         if m := SCN.match(line):
             ids[m.group(1)].add(f"living spec ({spec.parts[2]})")
+            living_ids.add(m.group(1))
 
 for delta in sorted(ROOT.glob("changes/*/specs/*/spec.md")):
     change, cap = delta.parts[2], delta.parts[4]
@@ -55,11 +58,18 @@ for delta in sorted(ROOT.glob("changes/*/specs/*/spec.md")):
     old = git("show", f"{base}:{living.as_posix()}") if base else ""
     new = living.read_text(encoding="utf-8") if living.exists() else ""
     op = None
+    prefix = re.sub(r"[^A-Z0-9]+", "-", change.upper()).strip("-")
     for line in delta.read_text(encoding="utf-8").splitlines():
         if m := SECTION.match(line):
             op = m.group(1).upper()
-        elif op == "ADDED" and (m := SCN.match(line)):
-            ids[m.group(1)].add(change)
+        elif op != "REMOVED" and (m := SCN.match(line)):
+            sid = m.group(1)
+            if op == "ADDED":
+                ids[sid].add(change)
+            if sid not in living_ids and not re.fullmatch(re.escape(prefix) + r"-\d+", sid):
+                errors.append(("format", f"bad ID {sid} in {change}: a new scenario ID must be {prefix}-<number>"))
+        elif op != "REMOVED" and line.startswith("#### Scenario:"):
+            errors.append(("format", f"bad ID in {change}: no scenario ID in '{line.strip()}'"))
         elif op and (line.startswith("### ") or op == "RENAMED") and (m := REQ.search(line)):
             req = m.group(1).strip()
             touched[(cap, req)].add(change)

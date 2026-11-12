@@ -24,7 +24,7 @@ if args.repos is None:
         if line.strip() and not line.lstrip().startswith("#") and ":" in line
     ]
 
-SCN = re.compile(r"^#### Scenario:\s*([A-Z]+-\d+)")
+SCN = re.compile(r"^#### Scenario:\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+)(?![\w-])")
 
 
 def scenarios(path):
@@ -60,7 +60,7 @@ def test_files(repo, sub="."):
 
 
 def mentions(sid, repo, files):
-    pat = re.compile(sid.replace("-", "[-_]"), re.I)
+    pat = re.compile(r"(?<![A-Za-z0-9])" + sid.replace("-", "[-_]") + r"(?!\d)", re.I)
     for f in files:
         p = Path(repo, f)
         if p.is_file() and pat.search(p.read_text(encoding="utf-8", errors="ignore")):
