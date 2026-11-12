@@ -1,0 +1,31 @@
+name: spec-checks
+
+on:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # check_overlap.py 的過期檢查需要完整的 git 歷史
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install OpenSpec
+        run: npm install --no-save @fission-ai/openspec@2.0.0
+      - name: Validate specs and changes
+        run: npx openspec validate --all --strict
+        env:
+          OPENSPEC_TELEMETRY: "0"
+      - name: Check overlap, duplicate IDs and stale deltas
+        # ID 重複會讓檢查失敗。重疊和過期的 delta 只顯示警告：
+        # archive 的 PR 會讓重疊的 delta 過期，過期的 delta 要另開 -proposal PR 更新。
+        shell: bash
+        run: |
+          set -o pipefail
+          python3 tools/check_overlap.py --warn overlap stale | sed 's/^警告 /::warning::/'

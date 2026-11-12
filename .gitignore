@@ -1,0 +1,6 @@
+# 子專案是獨立的 repo，由 bootstrap.sh clone
+frontend_code/
+backend_code/
+infra_iac/
+__pycache__/
+node_modules/

@@ -1,0 +1,5 @@
+# 子專案清單。每行一個：<目錄>: <git URL>
+# bootstrap.sh 只讀取這個簡單格式，不支援其他 YAML 語法。
+frontend_code: https://github.com/your-org/frontend.git
+backend_code: https://github.com/your-org/backend.git
+infra_iac: https://github.com/your-org/infra.git
