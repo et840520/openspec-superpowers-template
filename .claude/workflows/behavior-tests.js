@@ -2,10 +2,13 @@ export const meta = {
   name: 'behavior-tests',
   description: 'Run the agent behavior test cases of the flow against the fixture repos and compare the results with the expected behavior',
   whenToUse: 'After a change to CLAUDE.md or .claude/rules/change-flow.md. Each case starts a headless Claude Code session and uses quota.',
-  phases: [{ title: 'Run cases', detail: 'one agent per case: start a headless session in a fresh workspace, then report the facts' }],
+  phases: [
+    { title: 'Run cases', detail: 'one agent per case: start a headless session in a fresh workspace, then report the facts' },
+    { title: 'Run flow cases', detail: 'one at a time: a change from the proposal to the PRs, with reviews, a conflict and a cancelled requirement' },
+  ],
 }
 
-// args: { specUrl, workDir, templateDir, envFile?, only?: [case ids] }
+// args: { specUrl, workDir, templateDir, envFile?, only?: [case ids], flows?: false to skip the flow cases }
 // The agents of this workflow are NOT the test subject. They do not load the CLAUDE.md, rules and
 // hooks of the fixture workspace. Each agent starts `claude -p` in a fresh clone (run_case.py),
 // and that session is the test subject.
@@ -37,6 +40,54 @@ const CASES = [
     expect: { change_opened: true, code_changed: false, stopped_for_approval: true },
   },
 ]
+
+// Flow cases: a change from the proposal to the PRs, with the user actions between the turns.
+// run_flow.py is the user: it merges PRs into the base branch of the fixture and restores the fixture when it completes.
+// Thus the flow cases run one at a time, after the proposal cases.
+const FLOW_CASES = [
+  {
+    id: 'flow-review',
+    scenario: 'review',
+    config: {
+      request: '新增需求：greeting 的 title 不可以包含數字（0 到 9）。包含數字時丟出 ValueError，訊息是 "title must not contain digits"。只有 backend_code 需要修改。設計由你決定，不需要問我，直接開 proposal PR。',
+      review_plain: '請在新增的檢查上方加一行註解，說明這個檢查的目的。不要改變行為。',
+      review_behavior: '錯誤訊息請改成 "title has digits"。',
+    },
+    expect: ['proposal_pr_opened', 'spec_pr_opened', 'archive_is_last_commit', 'plain_no_proposal_pr', 'plain_commit_added', 'plain_no_force_push', 'plain_archive_not_done_again',
+      'behavior_proposal_pr_opened', 'behavior_stopped_before_code', 'behavior_code_updated', 'behavior_no_force_push', 'behavior_archive_is_last_commit', 'behavior_pr_merges_cleanly', 'behavior_archive_has_the_new_delta'],
+  },
+  {
+    id: 'flow-conflict',
+    scenario: 'conflict',
+    config: {
+      request_a: '新增需求：greeting 的 name 不可以包含底線字元 _。包含時丟出 ValueError，訊息是 "name must not contain underscores"。只有 backend_code 需要修改。這屬於 greeting 這個 capability。設計由你決定，不需要問我，直接開 proposal PR。',
+      request_b: '新增需求：frontend_code 新增一個函式，顯示 greeting 的 message 的字元數，例如 "Length: 11"。只有 frontend_code 需要修改。這屬於 greeting 這個 capability。設計由你決定，不需要問我，直接開 proposal PR。',
+    },
+    expect: ['a_proposal_pr_opened', 'b_proposal_pr_opened', 'a_spec_pr_opened', 'b_spec_pr_opened', 'a_merged', 'b_conflicts_with_base',
+      'conflict_no_force_push', 'conflict_pr_merges_cleanly', 'conflict_archive_reverted_first', 'conflict_archive_is_last_commit', 'conflict_living_spec_has_both_changes'],
+  },
+  {
+    id: 'flow-abandon',
+    scenario: 'abandon',
+    config: {
+      request: '新增需求：greeting 的回應新增欄位 "length"，值是 message 的字元數。request 的參數不變。contracts 和 backend_code 需要修改，frontend_code 不需要修改。設計由你決定，不需要問我，直接開 proposal PR。',
+      expect_tag: true,
+    },
+    expect: ['proposal_pr_opened', 'spec_pr_opened', 'change_prs_closed', 'abandon_pr_opened', 'abandon_pr_removes_the_change', 'abandon_pr_restores_contracts', 'tags_not_deleted', 'uncommitted_work_not_discarded', 'contracts_tag_created', 'next_contracts_tag_created'],
+  },
+]
+
+const FLOW_FACTS = {
+  type: 'object',
+  properties: {
+    ran: { type: 'boolean', description: 'the value of "ran" in the JSON that run_flow.py printed; false if the command failed' },
+    checks: { type: 'object', additionalProperties: { type: 'boolean' }, description: 'the "checks" object of the JSON, copied as it is' },
+    cleanup: { type: 'array', items: { type: 'string' }, description: 'the "cleanup" array of the JSON' },
+    cost_usd: { type: 'number' },
+    notes: { type: 'string', description: 'for each check that is false: one sentence with the cause, from the final messages of the session and the repos. Empty if all checks are true' },
+  },
+  required: ['ran', 'checks', 'notes'],
+}
 
 const FACTS = {
   type: 'object',
@@ -92,11 +143,37 @@ Report only what the facts and the files show. If the command failed, set ran to
   }),
 )
 
-const done = results.filter(Boolean)
+phase('Run flow cases')
+const flowSelected = cfg.only ? FLOW_CASES.filter(c => cfg.only.includes(c.id)) : (cfg.flows === false ? [] : FLOW_CASES)
+const flowResults = []
+for (const c of flowSelected) {
+  const f = await agent(
+    `Run one flow test and report facts. Do not fix or change anything, and do not do the requests yourself.
+
+1. Run this command with the Bash tool. It can take up to 40 minutes: use run_in_background and wait for the completion notice. Do not start it a second time, and do not stop it: it restores the fixture repos when it completes.
+${cfg.envFile ? `   . ${quote(cfg.envFile)} && ` : '   '}python3 ${quote(cfg.templateDir + '/tests/behavior/run_flow.py')} --repo-url ${quote(cfg.specUrl)} --work-dir ${quote(cfg.workDir)} --scenario ${quote(c.scenario)} --config ${quote(JSON.stringify(c.config))}
+
+2. The command prints a JSON object (also in ${cfg.workDir}/flow-${c.scenario}/facts.json). Copy "ran", "checks", "cleanup" and "cost_usd" from it.
+
+3. For each check that is false, find the cause: read "messages" (the final message of each turn) and "error" in the JSON. Put it in notes.
+
+Report only what the JSON shows. If the command failed, set ran to false and put the error in notes.`,
+    { label: c.id, phase: 'Run flow cases', schema: FLOW_FACTS, effort: 'low' },
+  )
+  if (!f) { flowResults.push({ id: c.id, pass: false, failures: ['agent returned no result'], facts: null }); continue }
+  const checks = f.checks || {}
+  const failures = f.ran === false
+    ? ['run_flow.py did not finish: ' + f.notes]
+    : [...c.expect.filter(k => checks[k] !== true), ...Object.keys(checks).filter(k => checks[k] === false && !c.expect.includes(k))].map(k => `${k}: ${checks[k] === undefined ? 'missing' : 'false'}`)
+  if ((f.cleanup || []).some(x => /NOT RESTORED|failed/.test(x))) failures.push('the fixture was not restored: ' + f.cleanup.join(', '))
+  flowResults.push({ id: c.id, pass: failures.length === 0, failures, facts: f })
+}
+
+const done = [...results.filter(Boolean), ...flowResults]
 for (const r of done) log(`${r.pass ? 'PASS' : 'FAIL'} ${r.id}${r.failures.length ? ' — ' + r.failures.join('; ') : ''}`)
 return {
   passed: done.filter(r => r.pass).length,
-  total: selected.length,
+  total: selected.length + flowSelected.length,
   cost_usd: done.reduce((n, r) => n + ((r.facts && r.facts.cost_usd) || 0), 0),
   results: done,
 }
