@@ -109,5 +109,55 @@ class GuardDelta(RepoTest):
         self.assertEqual(self.edit(path, env={"SPEC_BASE_BRANCH": "develop"}), DENY)
 
 
+class Worktrees(RepoTest):
+    """The hooks must find the repo and the branch of a file or a command in a git worktree."""
+
+    def setUp(self):
+        super().setUp()
+        write(self.ws, DELTA, "## ADDED Requirements\n")
+        commit(self.ws)
+        self.nested = self.ws / ".claude" / "worktrees" / "add-login"
+        self.sibling = self.ws.parent / "sibling"
+        git(self.ws, "worktree", "add", "-q", str(self.nested), "-b", "add-login")
+        git(self.ws, "worktree", "add", "-q", str(self.sibling), "-b", "add-logout-proposal")
+
+    def edit(self, path, project):
+        return run_hook("guard_delta.py", project, {"file_path": str(path)}, cwd=project).returncode
+
+    def bash(self, command, project, cwd=None):
+        return run_hook("guard_main_commit.py", project, {"command": command}, cwd=cwd or project).returncode
+
+    def test_delta_in_a_worktree_is_denied_when_the_session_started_in_the_main_checkout(self):
+        self.assertEqual(self.edit(self.nested / DELTA, self.ws), DENY)
+
+    def test_delta_in_a_worktree_is_denied_when_the_session_started_in_the_worktree(self):
+        self.assertEqual(self.edit(DELTA, self.nested), DENY)
+
+    def test_delta_in_a_worktree_on_a_proposal_branch_is_allowed(self):
+        self.assertEqual(self.edit(self.sibling / DELTA, self.ws), ALLOW)
+
+    def test_delta_in_the_main_checkout_is_denied_when_the_session_started_in_a_worktree(self):
+        self.assertEqual(self.edit(self.ws / DELTA, self.sibling), DENY)
+
+    def test_new_delta_in_a_worktree_is_allowed(self):
+        self.assertEqual(self.edit(self.nested / "openspec/changes/new-one/specs/auth/spec.md", self.ws), ALLOW)
+
+    def test_commit_in_a_worktree_on_its_branch_is_allowed(self):
+        self.assertEqual(self.bash("git commit -m x", self.ws, cwd=self.nested), ALLOW)
+        self.assertEqual(self.bash(f'cd "{self.nested}" && git commit -m x', self.ws), ALLOW)
+
+    def test_commit_on_main_from_a_session_that_started_in_a_worktree_is_denied(self):
+        self.assertEqual(self.bash(f'cd "{self.ws}" && git commit -m x', self.sibling), DENY)
+        self.assertEqual(self.bash(f'git -C "{self.ws}" merge add-login', self.nested), DENY)
+
+    def test_a_different_repo_is_not_affected(self):
+        other = self.ws.parent / "other"
+        init(other)
+        write(other, DELTA, "## ADDED Requirements\n")
+        commit(other)
+        self.assertEqual(self.edit(other / DELTA, self.ws), ALLOW)
+        self.assertEqual(self.bash("git commit -m x", self.ws, cwd=other), ALLOW)
+
+
 if __name__ == "__main__":
     unittest.main()

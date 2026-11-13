@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """PreToolUse hook (Bash): deny commit and merge on the base branch of the spec repo.
-Sub-projects are not affected. The base branch is main by default. Set the environment variable SPEC_BASE_BRANCH to change it."""
+Sub-projects are not affected.
+The hook finds the repo and the branch of the command with git. Thus it also applies in a git worktree.
+The base branch is main by default. Set the environment variable SPEC_BASE_BRANCH to change it."""
 import json
 import os
 import re
@@ -8,7 +10,7 @@ import subprocess
 import sys
 
 data = json.load(sys.stdin)
-root = os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or ".")
+project = os.path.realpath(os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or ".")
 base = os.environ.get("SPEC_BASE_BRANCH", "main")
 cmd = (data.get("tool_input") or {}).get("command") or ""
 
@@ -23,18 +25,23 @@ if re.search(r"\bgit\b[^|;&]*\b(checkout|switch)\b", cmd):
 
 # Find the directory that the git command uses: git -C <dir>, or cd <dir> && at the start
 m = re.search(r"\bgit\s+-C\s+" + ARG, cmd) or re.match(r"\s*cd\s+" + ARG + r"\s*(?:&&|;)", cmd)
-cwd = data.get("cwd") or root
+cwd = data.get("cwd") or project
 where = os.path.join(cwd, m.group(1).strip("\"'")) if m else cwd
 
 
-def git(*args):
-    return subprocess.run(["git", "-C", where, *args], capture_output=True, text=True).stdout.strip()
+def git(folder, *args):
+    return subprocess.run(["git", "-C", folder, *args], capture_output=True, text=True).stdout.strip()
 
 
-top = git("rev-parse", "--show-toplevel")
-if not top or os.path.realpath(top) != root:
-    sys.exit(0)
-if git("rev-parse", "--abbrev-ref", "HEAD") == base:
+def common_dir(folder):
+    """The shared .git directory. It is the same for a repo and all its worktrees."""
+    out = git(folder, "rev-parse", "--git-common-dir")
+    return os.path.realpath(os.path.join(folder, out)) if out else ""
+
+
+if not common_dir(project) or common_dir(where) != common_dir(project):
+    sys.exit(0)  # a different repo
+if git(where, "rev-parse", "--abbrev-ref", "HEAD") == base:
     print(
         f"Denied: do not commit or merge on {base} of the spec repo.\n"
         "Create a branch first (<change>-proposal for a proposal, <change> for the last PR). Then commit and open a PR.",
