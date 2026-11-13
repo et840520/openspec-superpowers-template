@@ -43,7 +43,7 @@ Tested versions: OpenSpec 2.0.0, Superpowers 7.0.0.
 | Hook | Function |
 |---|---|
 | `guard_delta.py` | When a delta is on `main`, only a branch with a name that ends in `-proposal` can edit it |
-| `guard_main_commit.py` | Denies commit and merge on `main` of the spec repo. Sub-projects are not affected |
+| `guard_main_commit.py` | Denies commit and merge on `main` of the spec repo. Sub-projects are not affected. Denies a force push in each repo |
 
 If the base branch is not `main`, set the environment variable `SPEC_BASE_BRANCH`.
 

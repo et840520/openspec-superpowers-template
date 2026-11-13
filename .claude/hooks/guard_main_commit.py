@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """PreToolUse hook (Bash): deny commit and merge on the base branch of the spec repo.
 Sub-projects are not affected.
+The hook also denies a force push. This applies to each repo.
 The hook finds the repo and the branch of the command with git. Thus it also applies in a git worktree.
 The base branch is main by default. Set the environment variable SPEC_BASE_BRANCH to change it."""
 import json
@@ -17,6 +18,14 @@ cmd = (data.get("tool_input") or {}).get("command") or ""
 ARG = r"(\"[^\"]+\"|'[^']+'|[^\s;&]+)"
 # commit or merge must be the git subcommand: git [-C <dir>] [-c <k=v>] [--option] commit
 OPTS = r"(?:\s+(?:-[Cc]\s+" + ARG + r"|--?[\w-]+(?:=\S+)?))*"
+# A force push: git push with --force, --force-with-lease, -f, or a refspec that starts with +
+if re.search(r"\bgit" + OPTS + r"\s+push\b[^|;&]*\s(--force[\w-]*|-[a-zA-Z]*f[a-zA-Z]*|\+[\w./-]+)(?=\s|$|[;&|])", cmd):
+    print(
+        "Denied: do not use a force push.\n"
+        "Add commits to the branch. To update an archive: revert the archive commit, merge the base branch, and do the archive again.",
+        file=sys.stderr,
+    )
+    sys.exit(2)
 if not re.search(r"\bgit" + OPTS + r"\s+(commit|merge)\b", cmd):
     sys.exit(0)
 # The same command changes the branch before the commit: the result is not known, thus allow it.

@@ -40,5 +40,8 @@ paths:
 - The branch name and the PR title are the change name.
 - Each PR description links to the proposal with a commit permalink, and has links to the other PRs of the change.
   It gives the triage category, the reason and the merge sequence. The spec repo PR merges last.
-- If a review changes the behavior, stop. A change to the delta needs a -proposal PR. Then update the archive in the spec repo PR.
+- If a review changes the behavior, stop. A change to the delta needs a -proposal PR. Continue only after the user merges it.
+  Then update the code and the tests in the sub-project PRs with new commits.
+  Then update the archive in the spec repo PR: revert the archive commit, merge main into the branch <change>, and do the archive again.
+- Do not use a force push. Add commits to the branch.
 - After the last PR is merged, run tools/check_overlap.py. A stale delta needs a separate PR to update it. The user merges that PR.

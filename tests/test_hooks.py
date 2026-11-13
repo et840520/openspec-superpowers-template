@@ -49,6 +49,20 @@ class GuardMainCommit(RepoTest):
         for command in ("git -c user.name=x commit -m x", "git --no-pager commit -m x", "git  commit --amend", "git merge --no-ff feature"):
             self.assertEqual(self.bash(command), DENY, command)
 
+    def test_force_push_is_denied_in_each_repo(self):
+        git(self.ws, "switch", "-q", "-c", "add-login")
+        for command in ("git push --force", "git push --force-with-lease origin add-login", "git push -f", "git push -uf origin add-login",
+                        "git push origin +add-login", "git add -A && git push --force-with-lease", "git -C backend_code push -f"):
+            r = run_hook("guard_main_commit.py", self.ws, {"command": command})
+            self.assertEqual(r.returncode, DENY, command)
+            self.assertIn("force push", r.stderr)
+
+    def test_push_without_force_is_allowed(self):
+        git(self.ws, "switch", "-q", "-c", "add-login")
+        for command in ("git push", "git push -u origin add-login", "git push -q origin add-login", "git push origin add-login && echo -f",
+                        "git log --grep force", "git commit -m 'no --force here'"):
+            self.assertEqual(self.bash(command), ALLOW, command)
+
     def test_base_branch_from_the_environment(self):
         git(self.ws, "switch", "-q", "-c", "develop")
         self.assertEqual(self.bash("git commit -m x"), ALLOW)
