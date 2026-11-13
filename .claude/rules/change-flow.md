@@ -43,5 +43,8 @@ paths:
 - If a review changes the behavior, stop. A change to the delta needs a -proposal PR. Continue only after the user merges it.
   Then update the code and the tests in the sub-project PRs with new commits.
   Then update the archive in the spec repo PR: revert the archive commit, merge main into the branch <change>, and do the archive again.
+- If a review does not change the behavior, add the commits to the PR. A commit of this type can come after the archive. Do not do the archive again.
+- If the spec repo PR has a conflict with main, use the same steps: revert the archive commit, merge main into the branch <change>, and do the archive again.
+  Do not solve a conflict in the living spec manually.
 - Do not use a force push. Add commits to the branch.
 - After the last PR is merged, run tools/check_overlap.py. A stale delta needs a separate PR to update it. The user merges that PR.
