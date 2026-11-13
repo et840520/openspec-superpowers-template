@@ -35,9 +35,8 @@ Tested versions: OpenSpec 2.0.0, Superpowers 7.0.0.
 
 1. The agent makes a proposal: `proposal.md`, the delta, `tasks.md` and the changes to `contracts/`. It opens a PR from the branch `<change>-proposal`.
 2. **Gate 1:** you merge the proposal PR. The agent does not start the implementation before this.
-3. The agent creates the contracts tag, does the tasks with test-driven development, and opens one PR in each sub-project.
-4. **Gate 2:** you merge the sub-project PRs in the given sequence.
-5. The agent does the archive and opens the last PR of the spec repo (`<change>`). You merge it.
+3. The agent creates the contracts tag, does the tasks with test-driven development, runs the checks and does the archive. It opens all PRs at the same time: one in each sub-project, and the `<change>` PR in the spec repo with the e2e tests, the checked `tasks.md` and the archive.
+4. **Gate 2:** you merge the sub-project PRs in the given sequence. Then you merge the spec repo PR. Merge it last: CI cannot see the other repos, thus the sequence is your responsibility.
 
 ## The two hooks
 

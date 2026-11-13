@@ -20,4 +20,5 @@
 - [ ] The result of `python3 tools/check_overlap.py` is below, with an explanation of each overlap
 - [ ] `openspec validate --all --strict` passes
 - [ ] (last PR) `tools/check_scenarios.py <change>` passes
-- [ ] (last PR) All sub-project PRs are merged, all items in `tasks.md` are checked, and the archive is done
+- [ ] (last PR) All items in `tasks.md` are checked, and the archive is the last commit
+- [ ] (last PR) **Merge this PR after all sub-project PRs of the change.** Links to them:

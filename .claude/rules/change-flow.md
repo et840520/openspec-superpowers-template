@@ -27,13 +27,18 @@ paths:
   Make the plan only from tasks.md, the delta and design.md. Do not increase the scope. Check each item in tasks.md when it is completed.
 - A change to the delta needs a separate PR from a branch with a name that ends in -proposal. Do the proposal checks again. Continue only after the user merges it.
 
-# Verification and PRs
-- Before completion, run the full tests and the e2e tests. Then run tools/check_scenarios.py <change>.
-- Commit and open a PR in each repo independently. The branch name and the PR title are the change name.
-- The PR description links to the proposal with a commit permalink. It gives the triage category, the reason and the merge sequence.
+# Verification and archive
+- Run the full tests and the e2e tests. Then run tools/check_scenarios.py <change>.
+- Make sure that all items in tasks.md are checked. Then call openspec-archive-change.
+  Do the archive with `openspec archive <change> -y`. Do not edit the living spec or move the directory manually.
+- The archive is the last commit on the branch <change> of the spec repo. That branch also contains the e2e tests and the checked tasks.md.
+  After the archive, run tools/check_overlap.py and `openspec validate --all --strict`.
 
-# Archive
-- Archive only after all sub-project PRs are merged. Make sure that all items in tasks.md are checked. Then call openspec-archive-change.
-- Do the archive with `openspec archive <change> -y`. Do not edit the living spec or move the directory manually.
-- Put the archive result, the e2e tests and the checked tasks.md in the <change> PR of the spec repo. This PR merges last.
+# PRs
+- Open all PRs of the change at the same time: one PR in each sub-project, and the <change> PR in the spec repo. Then stop.
+  Do not wait for the sub-project PRs to merge before you open the spec repo PR.
+- The branch name and the PR title are the change name.
+- Each PR description links to the proposal with a commit permalink, and has links to the other PRs of the change.
+  It gives the triage category, the reason and the merge sequence. The spec repo PR merges last.
+- If a review changes the behavior, stop. A change to the delta needs a -proposal PR. Then update the archive in the spec repo PR.
 - After the last PR is merged, run tools/check_overlap.py. A stale delta needs a separate PR to update it. The user merges that PR.
