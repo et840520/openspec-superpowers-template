@@ -11,6 +11,8 @@ paths:
 - Each item in tasks.md names its sub-project. Put a scenario that uses more than one sub-project in an e2e item.
 - The branch of the proposal PR is <change>-proposal. The PR contains the proposal, the delta, tasks.md and the changes to contracts/.
   The proposal has a line contracts_tag that gives the tag to create after the merge.
+- For a large change, the proposal PR also contains design.md with the technical decisions.
+  The user approves the decisions together with the proposal.
 - A change to contracts/ must be backward compatible: all client tests of the previous tag pass with the new backend,
   no field is removed, and no required request field is added.
   If this is not possible, use a feature flag, with one scenario for the flag on and one for the flag off.
@@ -21,8 +23,8 @@ paths:
 - If you change the sequence of tasks.md, write the reason. A new task increases the scope: ask the user first.
 - For each task, write a failing test first. The test name contains the scenario ID with underscores: ADD_LOGIN_1.
   A scenario that describes behavior that does not change can pass immediately. Mark it "regression guard" in tasks.md.
-- For a large change, save the plan in openspec/changes/<change>/plan.md and write the technical decisions in design.md.
-  Make the plan only from tasks.md and the delta. Do not increase the scope. Check each item in tasks.md when it is completed.
+- For a large change, save the plan in openspec/changes/<change>/plan.md.
+  Make the plan only from tasks.md, the delta and design.md. Do not increase the scope. Check each item in tasks.md when it is completed.
 - A change to the delta needs a separate PR from a branch with a name that ends in -proposal. Do the proposal checks again. Continue only after the user merges it.
 
 # Verification and PRs
