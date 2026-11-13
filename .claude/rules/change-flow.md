@@ -48,3 +48,12 @@ paths:
   Do not solve a conflict in the living spec manually.
 - Do not use a force push. Add commits to the branch.
 - After the last PR is merged, run tools/check_overlap.py. A stale delta needs a separate PR to update it. The user merges that PR.
+
+# Abandon a change
+- Only the user can decide to abandon a change.
+- Before you discard work that is not committed, give the list of that work to the user.
+- Close each open PR of the change. Add a comment that gives the reason.
+- If the proposal is merged, open one PR from the branch <change>-abandon in the spec repo.
+  It removes openspec/changes/<change>/ and the changes that the change made to contracts/. The user merges it.
+- Do not delete a tag that is pushed. After the abandon PR is merged, create the subsequent contracts tag.
+- If code of the change is merged in a sub-project, stop and ask the user. That code needs a separate revert PR.
