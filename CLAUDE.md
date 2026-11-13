@@ -40,7 +40,7 @@
 
 # Sub-projects
 - Write behavior specifications only in openspec/specs/. contracts/ is the source of truth for interfaces.
-- .gitignore excludes the sub-projects. When you search for code, the path must point to frontend_code/, backend_code/ or infra_iac/.
+- .gitignore excludes the sub-projects. When you search for code, the path must point to a sub-project directory of repos.yaml.
   A search from the root directory with no result does not show that the code does not exist.
 - Do git, tests, code review and finishing-a-development-branch in the directory of each repo, one repo at a time.
 - One workspace has only one change in work at a time. For a parallel change, create a new workspace with bootstrap.sh.

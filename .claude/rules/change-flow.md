@@ -11,6 +11,8 @@ paths:
 - Each item in tasks.md names its sub-project. Put a scenario that uses more than one sub-project in an e2e item.
 - The branch of the proposal PR is <change>-proposal. The PR contains the proposal, the delta, tasks.md and the changes to contracts/.
   The proposal has a line contracts_tag that gives the tag to create after the merge.
+  The tag is contracts-v<n>. The first tag is contracts-v1. Each subsequent tag adds 1 to the largest number.
+  If the change does not change contracts/, contracts_tag is none.
 - For a large change, the proposal PR also contains design.md with the technical decisions.
   The user approves the decisions together with the proposal.
 - A change to contracts/ must be backward compatible: all client tests of the previous tag pass with the new backend,
@@ -18,7 +20,7 @@ paths:
   If this is not possible, use a feature flag, with one scenario for the flag on and one for the flag off.
 
 # Implementation
-- After the proposal PR is merged, create the contracts tag first.
+- After the proposal PR is merged, create the contracts tag first. If contracts_tag is none, do not create a tag.
 - Default sequence: contracts → backend → frontend → infra. The merge sequence is the same.
 - If you change the sequence of tasks.md, write the reason. A new task increases the scope: ask the user first.
 - For each task, write a failing test first. The test name contains the scenario ID with underscores: ADD_LOGIN_1.

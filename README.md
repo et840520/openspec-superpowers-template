@@ -28,7 +28,7 @@ Tested versions: OpenSpec 2.0.0, Superpowers 7.0.0.
 4. Run `npx @fission-ai/openspec@2.0.0 init --tools claude` to install the OpenSpec skills.
 5. Install the Superpowers plugin in Claude Code.
 6. Edit the section "Sub-project map" in `CLAUDE.md`. Use the directory names of `repos.yaml` in `CLAUDE.md` and in `.gitignore`.
-7. Copy `templates/subproject/CLAUDE.md` to the root of each sub-project and complete it. Copy `templates/subproject/pull_request_template.md` to `.github/` of each sub-project.
+7. Copy `templates/subproject/CLAUDE.md` to the root of each sub-project and complete it. Copy `templates/subproject/pull_request_template.md` to `.github/` of each sub-project. Add a `.gitignore` for the language of each sub-project. An empty repo has none, and the agent can then commit build output.
 8. Start Claude Code from this directory.
 
 ## The flow
