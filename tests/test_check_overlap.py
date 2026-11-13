@@ -111,6 +111,21 @@ class CheckOverlap(RepoTest):
         commit(self.ws)
         self.assertEqual(self.run_check().returncode, 0)
 
+    def test_requirement_text_longer_than_500_characters_is_an_error(self):
+        long_text = "### Requirement: Login\n" + "The system SHALL keep one more rule. " * 15 + "\n\n#### Scenario: ADD-LOGIN-1 x\n- **WHEN** a\n- **THEN** b\n"
+        write(self.ws, change("add-login"), "## ADDED Requirements\n" + long_text)
+        commit(self.ws)
+        r = self.run_check("--warn", "overlap", "duplicate", "stale")
+        self.assertEqual(r.returncode, 1, "a long requirement must stay an error with --warn")
+        self.assertIn("ERROR long requirement in add-login: greeting / Login", r.stdout)
+
+    def test_long_scenarios_do_not_make_the_requirement_long(self):
+        steps = "- **WHEN** the caller sends a request with many details\n" * 20
+        text = "### Requirement: Login\nThe system SHALL log in.\n\n#### Scenario: ADD-LOGIN-1 x\n" + steps + "- **THEN** b\n"
+        write(self.ws, change("add-login"), "## ADDED Requirements\n" + text)
+        commit(self.ws)
+        self.assertEqual(self.run_check().returncode, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

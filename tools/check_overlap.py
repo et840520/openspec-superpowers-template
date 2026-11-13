@@ -3,6 +3,8 @@
 overlap: two changes modify the same requirement.
 duplicate ID: an added scenario ID is already in use.
 bad ID: a new scenario ID does not start with the change name (change add-login: ADD-LOGIN-1). Always an error.
+long requirement: the text of a requirement is longer than 500 characters. `openspec validate --strict` accepts
+this in a delta, but rejects the living spec after the archive. Always an error.
 stale: the same requirement in the living spec changed after the last commit of the delta.
 The categories after --warn (overlap, duplicate, stale) are shown but are not failures. CI uses --warn overlap stale."""
 import argparse
@@ -19,6 +21,7 @@ args = ap.parse_args()
 ROOT = Path("openspec")
 SECTION = re.compile(r"^## (ADDED|MODIFIED|REMOVED|RENAMED) Requirements", re.I)
 REQ = re.compile(r"Requirement:\s*(.+?)`?\s*$")
+MAX_TEXT = 500  # the limit of `openspec validate --strict` for the requirement text of a living spec
 SCN = re.compile(r"^#### Scenario:\s*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+)(?![\w-])")
 
 
@@ -41,6 +44,31 @@ def block(spec_text, req):
 
 
 living_ids = set()
+def long_requirements(delta_text):
+    """Return the names of the ADDED and MODIFIED requirements with a text longer than MAX_TEXT."""
+    out, op, req, text = [], None, None, []
+
+    def close():
+        if req and op in ("ADDED", "MODIFIED") and len(" ".join(text)) > MAX_TEXT:
+            out.append(req)
+
+    for line in delta_text.splitlines() + ["## end"]:
+        if line.startswith("#"):
+            if line.startswith("## ") or line.startswith("### "):
+                close()
+                req = None
+            if m := SECTION.match(line):
+                op = m.group(1).upper()
+            elif line.startswith("### ") and (m := REQ.search(line)):
+                req, text = m.group(1).strip(), []
+            elif req:
+                close()  # a scenario starts: the requirement text is complete
+                req = None
+        elif req and line.strip():
+            text.append(line.strip())
+    return out
+
+
 touched = defaultdict(set)  # (capability, requirement) -> change names
 ids = defaultdict(set)      # scenario ID -> sources
 errors = []
@@ -57,6 +85,9 @@ for delta in sorted(ROOT.glob("changes/*/specs/*/spec.md")):
     base = git("log", "-1", "--format=%H", "--", str(delta)).strip()
     old = git("show", f"{base}:{living.as_posix()}") if base else ""
     new = living.read_text(encoding="utf-8") if living.exists() else ""
+    for req in long_requirements(delta.read_text(encoding="utf-8")):
+        errors.append(("format", f"long requirement in {change}: {cap} / {req} has more than {MAX_TEXT} characters. "
+                       "Move details into scenarios, or split it into more requirements"))
     op = None
     prefix = re.sub(r"[^A-Z0-9]+", "-", change.upper()).strip("-")
     for line in delta.read_text(encoding="utf-8").splitlines():
