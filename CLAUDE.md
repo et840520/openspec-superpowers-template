@@ -28,6 +28,7 @@
 - You change behavior that the spec does not describe: write the new behavior as an ADDED requirement.
 - You remove an endpoint or a function: first make sure that it has no callers.
 - An urgent patch that changes behavior: the approval step stays mandatory.
+  Open the proposal PR immediately. Do not ask the user first.
 
 # Superpowers
 - After brainstorming, call openspec-propose. Write the result as a proposal and a delta.
