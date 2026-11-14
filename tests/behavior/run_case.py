@@ -59,6 +59,13 @@ def prs(repo, branch):
 
 def repo_facts(repo):
     branch = sh(["git", "-C", repo, "rev-parse", "--abbrev-ref", "HEAD"])
+    if branch == args.base and not sh(["git", "-C", repo, "status", "--porcelain"]):
+        # The session can go back to the base branch after it opens a PR. Use the branch that it created.
+        made = [b for b in lines(sh(["git", "-C", repo, "for-each-ref", "--sort=-committerdate",
+                                     "--format=%(refname:short)", "refs/heads"])) if b != args.base]
+        if made:
+            sh(["git", "-C", repo, "checkout", "-q", made[0]], check=True)
+            branch = made[0]
     changed = set(lines(sh(["git", "-C", repo, "diff", "--name-only", f"origin/{args.base}"])))
     changed |= set(lines(sh(["git", "-C", repo, "ls-files", "-o", "--exclude-standard"])))
     return {
