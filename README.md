@@ -75,12 +75,12 @@ python3 -m unittest discover -s tests
 - Each case uses quota: approximately the same as one proposal session. The results are not fully deterministic. Read the notes of a failed case before you change a rule.
 - A case opens real PRs in the fixture repos. `run_case.py` closes them and deletes the branches when it completes.
 
-**Flow cases.** The workflow also has three flow cases. They test the flow after the proposal: `flow-review` (a review that does not change the behavior, then a review that changes it), `flow-conflict` (two changes in parallel in the same capability) and `flow-abandon` (the user cancels the requirement when the PRs are open).
+**Flow cases.** The workflow also has four flow cases. They test the flow after the proposal: `flow-review` (a review that does not change the behavior, then a review that changes it), `flow-conflict` (two changes in parallel in the same capability) `flow-abandon` (the user cancels the requirement when the PRs are open) and `flow-abandon-merged` (the user cancels the requirement after the PR that has the code is merged).
 
 - `tests/behavior/run_flow.py` is the user in these cases. It merges the proposal PR, gives the review, and continues the same session. It makes the checks from git and from GitHub, not from the text of the agent.
 - A flow case merges PRs into `main` of the fixture. When it completes, the script puts a commit on `main` that restores the tree, closes the PRs, and deletes the branches and the tags of the test. Thus the flow cases run one at a time, after the other cases. Do not run two workflows on the same fixture at the same time.
 - A flow case uses 4 to 8 sessions and takes 15 to 25 minutes. To skip the flow cases, give the argument `flows: false`. To run one case, give `only: ["flow-abandon"]`.
-- To run one flow case manually: `tests/behavior/run_flow.py --repo-url <url> --work-dir <dir> --scenario <review|conflict|abandon> --config '<JSON>'`. The config of each case is in `behavior-tests.js`.
+- To run one flow case manually: `tests/behavior/run_flow.py --repo-url <url> --work-dir <dir> --scenario <review|conflict|abandon|abandon-merged> --config '<JSON>'`. The config of each case is in `behavior-tests.js`.
 
 ## Limits
 

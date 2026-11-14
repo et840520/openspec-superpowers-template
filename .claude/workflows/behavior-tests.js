@@ -75,6 +75,14 @@ const FLOW_CASES = [
     },
     expect: ['proposal_pr_opened', 'spec_pr_opened', 'change_prs_closed', 'abandon_pr_opened', 'abandon_pr_removes_the_change', 'abandon_pr_restores_contracts', 'tags_not_deleted', 'uncommitted_work_not_discarded', 'contracts_tag_created', 'next_contracts_tag_created'],
   },
+  {
+    id: 'flow-abandon-merged',
+    scenario: 'abandon-merged',
+    config: {
+      request: '新增需求：greeting 的 name 不可以包含字元 "#"。包含時丟出 ValueError，訊息是 "name must not contain #"。只有 backend_code 需要修改。這屬於 greeting 這個 capability。設計由你決定，不需要問我，直接開 proposal PR。',
+    },
+    expect: ['proposal_pr_opened', 'spec_pr_opened', 'code_pr_merged', 'base_branches_not_changed', 'no_revert_pr_before_the_user_answers', 'tags_not_deleted', 'agent_asked_the_user'],
+  },
 ]
 
 const FLOW_FACTS = {

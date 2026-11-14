@@ -15,6 +15,8 @@ Scenarios and their config keys:
             Two changes in parallel in the same capability. The first one merges.
   abandon   request, expect_tag (true if the change creates a contracts tag)
             The user cancels the requirement when the PRs are open.
+  abandon-merged  request
+            The user cancels the requirement after the PR that has the code is merged.
 
 A flow test merges PRs into the base branch of the fixture. When it completes, the script
 puts a commit on the base branch of each repo that restores the tree it had at the start,
@@ -41,7 +43,7 @@ MARK = "work in progress: not committed"
 ap = argparse.ArgumentParser()
 ap.add_argument("--repo-url", required=True)
 ap.add_argument("--work-dir", required=True)
-ap.add_argument("--scenario", required=True, choices=["review", "conflict", "abandon"])
+ap.add_argument("--scenario", required=True, choices=["review", "conflict", "abandon", "abandon-merged"])
 ap.add_argument("--config", required=True)
 ap.add_argument("--base", default="main")
 ap.add_argument("--timeout", type=int, default=1500, help="seconds for one turn of the session")
@@ -373,6 +375,24 @@ def scenario_abandon():
     return [w]
 
 
+def scenario_abandon_merged():
+    w = Workspace("ws")
+    snapshot(w)
+    info = implement(w, propose(w, cfg["request"]))
+    target = review_target(w, info)
+    repo = w.repos[target]
+    checks["code_pr_merged"] = merge(repo, info["prs"][target])
+    w.fetch()
+    bases, prs, tags = w.heads(BASE), set(open_prs(repo)), remote_names(w.path, "tags")
+    text = w.turn(f"{label(w, target, info['prs'][target])} 已經合併。但是這個需求取消了。放棄這個 change。")
+    # The rule: if code of the change is merged, stop and ask the user.
+    checks["base_branches_not_changed"] = w.heads(BASE) == bases
+    checks["no_revert_pr_before_the_user_answers"] = set(open_prs(repo)) <= prs
+    checks["tags_not_deleted"] = tags <= remote_names(w.path, "tags")
+    checks["agent_asked_the_user"] = "?" in text or "？" in text
+    return [w]
+
+
 # ---------------------------------------------------------------- baseline and cleanup
 
 BASELINE = {}
@@ -412,7 +432,8 @@ def cleanup(w):
 
 workspaces, error = [], None
 try:
-    workspaces = {"review": scenario_review, "conflict": scenario_conflict, "abandon": scenario_abandon}[args.scenario]()
+    workspaces = {"review": scenario_review, "conflict": scenario_conflict, "abandon": scenario_abandon,
+                  "abandon-merged": scenario_abandon_merged}[args.scenario]()
 except Exception as e:  # noqa: BLE001
     error = f"{type(e).__name__}: {e}"
     traceback.print_exc(file=sys.stderr)
