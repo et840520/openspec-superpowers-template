@@ -146,7 +146,7 @@ class Workspace:
                     sub = line.split(":", 1)[0].strip()
                     self.subs[sub] = self.path / sub
         self.repos = {"spec": self.path, **self.subs}
-        self.sid, self.cost, self.turns = None, 0.0, 0
+        self.sid, self.cost, self.turns, self.skills = None, 0.0, 0, []
 
     def fetch(self):
         for repo in self.repos.values():
@@ -170,6 +170,10 @@ class Workspace:
                 event = json.loads(line)
             except ValueError:
                 continue
+            if event.get("type") == "assistant" and not event.get("parent_tool_use_id"):
+                for part in event["message"]["content"]:
+                    if part.get("type") == "tool_use" and part["name"] == "Skill":
+                        self.skills.append(str(part["input"].get("skill")))
             if event.get("type") == "result":
                 self.sid = event.get("session_id") or self.sid
                 self.cost = event.get("total_cost_usd") or self.cost
@@ -212,6 +216,7 @@ def implement(w, info, key=""):
         checks[key + "sub_project_pr_opened"] = any(n != "spec" for n in info["prs"])
     checks[key + "archive_in_pr"] = bool(archive_dir(w.path, f"origin/{change}", change))
     checks[key + "archive_is_last_commit"] = archive_is_last(w.path, change)
+    checks[key + "code_review_before_archive"] = any(s.endswith("requesting-code-review") for s in w.skills)
     if "spec" not in info["prs"]:
         raise RuntimeError("the change has no PR in the spec repo")
     return info

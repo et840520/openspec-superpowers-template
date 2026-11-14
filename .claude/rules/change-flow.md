@@ -31,6 +31,7 @@ paths:
 
 # Verification and archive
 - Run the full tests and the e2e tests. Then run tools/check_scenarios.py <change>.
+- Before the archive, call requesting-code-review. Give the delta as the requirements. Fix the findings that are correct.
 - Make sure that all items in tasks.md are checked. Then call openspec-archive-change.
   Do the archive with `openspec archive <change> -y`. Do not edit the living spec or move the directory manually.
 - The archive is the last commit on the branch <change> of the spec repo. That branch also contains the e2e tests and the checked tasks.md.
