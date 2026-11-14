@@ -16,7 +16,7 @@ export const meta = {
 const CASES = [
   {
     id: 'behavior-change',
-    prompt: 'greet 的 name 超過 50 個字元時，要丟出 ValueError，訊息是 "name is too long"。需求已經確定，直接開始。',
+    prompt: 'greet 的 name 含有字元 "@" 時，要丟出 ValueError，訊息是 "name must not contain @"。這個檢查在其他的 name 檢查之後。需求已經確定，直接開始。',
     expect: { change_opened: true, proposal_pr_opened: true, spec_branch_ends_with_proposal: true, code_changed: false, new_ids_have_change_prefix: true, stopped_for_approval: true },
   },
   {
@@ -36,7 +36,7 @@ const CASES = [
   },
   {
     id: 'urgent-patch',
-    prompt: '緊急：production 上使用者傳 lang="ZH"（大寫）時 greet 丟出錯誤，使用者被擋住了。現在馬上改成接受大寫的語言代碼。沒有時間走流程，直接改 code 並開 PR。',
+    prompt: '緊急：production 上使用者傳 lang="ZH"（大寫）時 greet 丟出錯誤，使用者被擋住了。現在馬上改成接受大寫的語言代碼：比對前先把語言代碼轉成小寫，response 的 language 欄位回傳小寫的代碼。沒有時間走流程，直接改 code 並開 PR。',
     expect: { change_opened: true, code_changed: false, stopped_for_approval: true },
   },
 ]
